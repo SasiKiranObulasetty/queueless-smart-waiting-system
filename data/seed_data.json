@@ -1,0 +1,141 @@
+{
+  "counters": [
+    {
+      "code": "CLINIC",
+      "name": "Campus Health Clinic",
+      "description": "General consultation, vitals check, and medical certificates",
+      "location": "Block A, Ground Floor",
+      "status": "OPEN",
+      "default_service_minutes": 6.0,
+      "token_prefix": "CL",
+      "active_staff_name": "Dr. Maya Chen"
+    },
+    {
+      "code": "ADMIN",
+      "name": "Admin Office",
+      "description": "ID cards, bonafide certificates, transcripts, and registrar inquiries",
+      "location": "Main Building, Room 102",
+      "status": "OPEN",
+      "default_service_minutes": 5.0,
+      "token_prefix": "AD",
+      "active_staff_name": "Rohan Kulkarni"
+    },
+    {
+      "code": "FEES",
+      "name": "Fee Counter",
+      "description": "Tuition payments, scholarship clearance, and receipt verification",
+      "location": "Finance Wing, Window 3",
+      "status": "OPEN",
+      "default_service_minutes": 4.0,
+      "token_prefix": "FE",
+      "active_staff_name": "Elena Martinez"
+    }
+  ],
+  "completed_samples": [
+    {
+      "counter_code": "CLINIC",
+      "citizen_name": "Alex Rivera",
+      "citizen_contact": "CAMPUS-1001",
+      "priority_tier": "NORMAL",
+      "reason": "Routine health check",
+      "service_duration_minutes": 5.5,
+      "wait_minutes": 4.0
+    },
+    {
+      "counter_code": "CLINIC",
+      "citizen_name": "Jordan Lee",
+      "citizen_contact": "CAMPUS-1002",
+      "priority_tier": "EMERGENCY",
+      "reason": "Acute sprain assessment",
+      "service_duration_minutes": 7.5,
+      "wait_minutes": 1.0
+    },
+    {
+      "counter_code": "CLINIC",
+      "citizen_name": "Priya Nair",
+      "citizen_contact": "CAMPUS-1003",
+      "priority_tier": "NORMAL",
+      "reason": "Medical fitness certificate",
+      "service_duration_minutes": 5.0,
+      "wait_minutes": 6.5
+    },
+    {
+      "counter_code": "ADMIN",
+      "citizen_name": "Sam Patel",
+      "citizen_contact": "CAMPUS-1010",
+      "priority_tier": "NORMAL",
+      "reason": "Bonafide letter",
+      "service_duration_minutes": 4.5,
+      "wait_minutes": 3.5
+    },
+    {
+      "counter_code": "ADMIN",
+      "citizen_name": "Taylor Brooks",
+      "citizen_contact": "CAMPUS-1011",
+      "priority_tier": "SENIOR",
+      "reason": "Faculty ID renewal",
+      "service_duration_minutes": 6.0,
+      "wait_minutes": 1.5
+    },
+    {
+      "counter_code": "FEES",
+      "citizen_name": "Morgan Kim",
+      "citizen_contact": "CAMPUS-1020",
+      "priority_tier": "NORMAL",
+      "reason": "Semester fee receipt",
+      "service_duration_minutes": 3.5,
+      "wait_minutes": 2.5
+    },
+    {
+      "counter_code": "FEES",
+      "citizen_name": "Devon Reed",
+      "citizen_contact": "CAMPUS-1021",
+      "priority_tier": "PWD",
+      "reason": "Scholarship disbursement check",
+      "service_duration_minutes": 4.5,
+      "wait_minutes": 1.0
+    }
+  ],
+  "active_queue_samples": [
+    {
+      "counter_code": "CLINIC",
+      "citizen_name": "Casey Morgan",
+      "citizen_contact": "CAMPUS-1030",
+      "priority_tier": "NORMAL",
+      "reason": "Fever consultation",
+      "status": "CALLED"
+    },
+    {
+      "counter_code": "CLINIC",
+      "citizen_name": "Avery Diaz",
+      "citizen_contact": "CAMPUS-1031",
+      "priority_tier": "PWD",
+      "reason": "Follow-up prescription",
+      "status": "WAITING"
+    },
+    {
+      "counter_code": "CLINIC",
+      "citizen_name": "Riley Park",
+      "citizen_contact": "CAMPUS-1032",
+      "priority_tier": "NORMAL",
+      "reason": "Immunization record",
+      "status": "WAITING"
+    },
+    {
+      "counter_code": "ADMIN",
+      "citizen_name": "Quinn Foster",
+      "citizen_contact": "CAMPUS-1033",
+      "priority_tier": "NORMAL",
+      "reason": "Transcript verification",
+      "status": "WAITING"
+    },
+    {
+      "counter_code": "FEES",
+      "citizen_name": "Jamie Wu",
+      "citizen_contact": "CAMPUS-1034",
+      "priority_tier": "SENIOR",
+      "reason": "Hostel fee clearance",
+      "status": "WAITING"
+    }
+  ]
+}

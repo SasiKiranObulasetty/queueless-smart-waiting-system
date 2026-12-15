@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QueueLess — Smart Waiting System</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">QL</div>
+        <div>
+          <h1>QueueLess</h1>
+          <p class="subtitle">Smart Multi-Counter Waiting &amp; Priority Dispatch</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="status-pill" id="health-pill" title="Backend API status">
+          <span class="dot"></span>
+          <span id="health-text">Connecting...</span>
+        </div>
+        <label class="toggle-pill" for="auto-refresh-toggle">
+          <input type="checkbox" id="auto-refresh-toggle" checked />
+          <span>Auto-refresh (<span id="refresh-countdown">5</span>s)</span>
+        </label>
+        <button class="btn btn-secondary btn-sm" id="manual-refresh-btn" type="button">
+          Refresh Now
+        </button>
+      </div>
+    </header>
+
+    <nav class="tab-nav" aria-label="Primary Workspace Sections">
+      <button class="tab-btn active" data-tab="board" type="button">Live Queue Board</button>
+      <button class="tab-btn" data-tab="citizen" type="button">Citizen Booking &amp; Tracker</button>
+      <button class="tab-btn" data-tab="staff" type="button">Staff Counter Console</button>
+      <button class="tab-btn" data-tab="analytics" type="button">Wait-Time &amp; Throughput</button>
+    </nav>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <main class="main-content">
+      <!-- KPI Strip -->
+      <section class="kpi-strip" aria-label="Live Queue Summary">
+        <article class="kpi-card">
+          <span class="kpi-label">Active Waiting</span>
+          <strong class="kpi-value" id="kpi-waiting">0</strong>
+          <span class="kpi-meta">Across open counters</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Now Serving</span>
+          <strong class="kpi-value" id="kpi-serving">0</strong>
+          <span class="kpi-meta">Counters in service</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Completed</span>
+          <strong class="kpi-value" id="kpi-completed">0</strong>
+          <span class="kpi-meta">Tokens served</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Avg Wait Time</span>
+          <strong class="kpi-value" id="kpi-avg-wait">0.0m</strong>
+          <span class="kpi-meta">Historical call latency</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Throughput</span>
+          <strong class="kpi-value" id="kpi-throughput">0.0/hr</strong>
+          <span class="kpi-meta">Completed rate</span>
+        </article>
+      </section>
+
+      <!-- Tab 1: Live Queue Board -->
+      <section class="tab-panel active" id="tab-board">
+        <div class="section-header">
+          <div>
+            <h2>Live Queue Board</h2>
+            <p class="section-desc">
+              Priority tiers (Emergency &gt; PWD &gt; Senior &gt; Normal) with FIFO ordering inside each tier and dynamic moving-average ETAs.
+            </p>
+          </div>
+          <span class="timestamp-badge" id="board-updated-at">Updated: --</span>
+        </div>
+        <div id="board-grid" class="board-grid"></div>
+      </section>
+
+      <!-- Tab 2: Citizen Booking & Tracker -->
+      <section class="tab-panel" id="tab-citizen">
+        <div class="two-col-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>Book a Queue Token</h2>
+              <p>Reserve your spot remotely and monitor live wait estimates.</p>
+            </div>
+            <form id="book-token-form" class="form-stack">
+              <div class="form-group">
+                <label for="book-counter">Service Counter</label>
+                <select id="book-counter" name="counter_code" required></select>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="book-name">Citizen / Student Name</label>
+                  <input
+                    id="book-name"
+                    name="citizen_name"
+                    type="text"
+                    placeholder="e.g. Jordan Rivera"
+                    minlength="2"
+                    maxlength="100"
+                    required
+                  />
+                </div>
+                <div class="form-group">
+                  <label for="book-contact">Campus ID / Contact (Optional)</label>
+                  <input
+                    id="book-contact"
+                    name="citizen_contact"
+                    type="text"
+                    placeholder="e.g. CAMPUS-2048"
+                    maxlength="100"
+                  />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="book-priority">Priority Tier</label>
+                <select id="book-priority" name="priority_tier">
+                  <option value="NORMAL">Normal (Standard FIFO)</option>
+                  <option value="SENIOR">Senior Citizen Priority</option>
+                  <option value="PWD">PWD Accessibility Priority</option>
+                  <option value="EMERGENCY">Emergency (Highest Priority)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="book-reason">Visit Purpose (Optional)</label>
+                <input
+                  id="book-reason"
+                  name="reason"
+                  type="text"
+                  placeholder="e.g. Medical certificate or fee receipt"
+                  maxlength="255"
+                />
+              </div>
+              <button class="btn btn-primary" type="submit">Generate Smart Token</button>
+            </form>
+
+            <div id="booking-receipt" class="receipt-box hidden" aria-live="polite"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Live Token Position Lookup</h2>
+              <p>Enter any token number (e.g. <code>CL-004</code>) to check position, ETA, and history.</p>
+            </div>
+            <form id="lookup-token-form" class="lookup-bar">
+              <input
+                id="lookup-token-input"
+                type="text"
+                placeholder="Enter token number (e.g. CL-004)"
+                required
+              />
+              <button class="btn btn-secondary" type="submit">Track Token</button>
+            </form>
+            <div id="lookup-result" class="lookup-result">
+              <p class="muted-empty">Search a token to inspect its live queue position and lifecycle timeline.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Staff Counter Console -->
+      <section class="tab-panel" id="tab-staff">
+        <div class="two-col-grid staff-layout">
+          <div class="card">
+            <div class="card-header row-between">
+              <div>
+                <h2>Staff Counter Console</h2>
+                <p>Manage service flow, call the next priority token, and record outcomes.</p>
+              </div>
+              <div class="form-group inline-select">
+                <label for="staff-counter-select">Active Counter</label>
+                <select id="staff-counter-select"></select>
+              </div>
+            </div>
+
+            <div id="staff-counter-status-bar" class="staff-status-bar"></div>
+
+            <div class="staff-actions-primary">
+              <button class="btn btn-primary btn-lg" id="staff-call-next-btn" type="button">
+                Call Next Token
+              </button>
+              <div class="status-switch-group" role="group" aria-label="Counter Status Controls">
+                <button class="btn btn-secondary btn-sm" data-set-status="OPEN" type="button">Set OPEN</button>
+                <button class="btn btn-secondary btn-sm" data-set-status="PAUSED" type="button">Pause</button>
+                <button class="btn btn-secondary btn-sm" data-set-status="CLOSED" type="button">Close</button>
+              </div>
+            </div>
+
+            <div id="staff-serving-box" class="staff-serving-box"></div>
+
+            <div class="staff-queue-section">
+              <div class="row-between">
+                <h3>Waiting Queue (Priority Ordered)</h3>
+                <span class="badge" id="staff-waiting-badge">0 waiting</span>
+              </div>
+              <div id="staff-waiting-list" class="staff-waiting-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Add Service Counter</h2>
+              <p>Provision a new service desk dynamically without restarting the server.</p>
+            </div>
+            <form id="create-counter-form" class="form-stack">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="new-counter-code">Counter Code</label>
+                  <input id="new-counter-code" type="text" placeholder="e.g. LIBRARY" maxlength="20" required />
+                </div>
+                <div class="form-group">
+                  <label for="new-counter-prefix">Token Prefix</label>
+                  <input id="new-counter-prefix" type="text" placeholder="e.g. LB" maxlength="8" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="new-counter-name">Counter Name</label>
+                <input id="new-counter-name" type="text" placeholder="e.g. Central Library Desk" maxlength="100" required />
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="new-counter-location">Location</label>
+                  <input id="new-counter-location" type="text" placeholder="e.g. Block C, 1st Floor" maxlength="100" />
+                </div>
+                <div class="form-group">
+                  <label for="new-counter-minutes">Default Service (min)</label>
+                  <input id="new-counter-minutes" type="number" step="0.5" min="0.5" max="120" value="5" required />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="new-counter-staff">Assigned Staff (Optional)</label>
+                <input id="new-counter-staff" type="text" placeholder="e.g. Alex Mercer" maxlength="100" />
+              </div>
+              <div class="form-group">
+                <label for="new-counter-desc">Description</label>
+                <input id="new-counter-desc" type="text" placeholder="Book issue, returns, and clearance" maxlength="255" />
+              </div>
+              <button class="btn btn-secondary" type="submit">Create Counter</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Analytics -->
+      <section class="tab-panel" id="tab-analytics">
+        <div class="section-header">
+          <div>
+            <h2>Wait-Time &amp; Throughput Analytics</h2>
+            <p class="section-desc">
+              Real-time moving-average service durations, queue throughput, completion rates, and priority mix.
+            </p>
+          </div>
+          <span class="timestamp-badge" id="analytics-updated-at">Updated: --</span>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Counter Performance &amp; Moving-Average ETA</h3>
+              <p>Comparison of historical wait times, moving-average service duration, and throughput.</p>
+            </div>
+            <div id="analytics-counters-bars" class="bars-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Priority Tier Distribution &amp; Status Mix</h3>
+              <p>Token breakdown across urgency levels and lifecycle outcomes.</p>
+            </div>
+            <div id="analytics-priority-bars" class="bars-container"></div>
+            <div id="analytics-status-summary" class="status-pills-grid"></div>
+          </div>
+        </div>
+
+        <div class="card mt-lg">
+          <div class="card-header">
+            <h3>Counter Metrics Table &amp; Recent Service Durations</h3>
+            <p>Each completed token updates its counter's moving-average ETA window immediately.</p>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="analytics-table">
+              <thead>
+                <tr>
+                  <th>Counter</th>
+                  <th>Status</th>
+                  <th>Waiting</th>
+                  <th>Completed</th>
+                  <th>No-Show</th>
+                  <th>Cancelled</th>
+                  <th>Avg Wait (min)</th>
+                  <th>Moving Avg Service</th>
+                  <th>Throughput (/hr)</th>
+                  <th>Completion Rate</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="recent-durations-wrap">
+            <h4>Latest Completed Durations</h4>
+            <div id="recent-durations-list" class="recent-durations-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

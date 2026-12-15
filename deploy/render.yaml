@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: queueless-smart-waiting
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: QUEUELESS_AUTO_SEED
+        value: "true"
+      - key: QUEUELESS_SEED_SAMPLE_TOKENS
+        value: "true"
+      - key: QUEUELESS_MOVING_AVG_WINDOW
+        value: "10"
+      - key: QUEUELESS_BOARD_REFRESH_SECONDS
+        value: "5"

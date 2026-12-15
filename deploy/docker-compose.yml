@@ -1,0 +1,21 @@
+services:
+  queueless:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: queueless-app
+    ports:
+      - "8000:8000"
+    environment:
+      QUEUELESS_APP_NAME: "QueueLess - Smart Waiting System"
+      QUEUELESS_DB_PATH: "/app/data/queueless.db"
+      QUEUELESS_AUTO_SEED: "true"
+      QUEUELESS_SEED_SAMPLE_TOKENS: "true"
+      QUEUELESS_MOVING_AVG_WINDOW: "10"
+      QUEUELESS_BOARD_REFRESH_SECONDS: "5"
+    volumes:
+      - queueless_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  queueless_data:
